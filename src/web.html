@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>哔咔 PDF 下载器</title>
+<style>
+:root { color-scheme: light; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color: #131d30; background: #f3f5fa; --primary: #234fe0; --muted: #53617a; --line: #dce3ee; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+header { background: #111b32; color: #fff; }
+.head, main { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 68px; gap: 18px; }
+.brand { display: flex; gap: 11px; align-items: center; font-weight: 700; }
+.mark { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; background: #5377ff; font-size: 12px; font-weight: 800; }
+.local { color: #c2cce6; font-size: .875rem; }
+.account, .switcher, .dialog-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.account button { background: #213150; color: white; border-color: #5b6b8a; font-size: .875rem; }
+.switcher { margin: 16px 0; }
+.switcher button[aria-pressed="true"] { color: #173cb1; background: #e7eeff; border-color: #9cb3ff; }
+dialog { width: min(415px, calc(100% - 32px)); border: 1px solid var(--line); border-radius: 14px; padding: 22px; color: inherit; }
+dialog::backdrop { background: #111b3288; }
+dialog form, dialog label { display: grid; gap: 8px; }
+dialog input { width: 100%; }
+#login-feedback:empty { display: none; }
+#back-categories { padding: 5px 9px; margin-bottom: 12px; font-size: .875rem; }
+main { padding: 42px 0 60px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(1.75rem, 4vw, 2.35rem); letter-spacing: -.03em; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+p { line-height: 1.55; }
+form { margin-top: 19px; display: flex; gap: 10px; }
+input, button { font: inherit; }
+input { min-width: 0; flex: 1; border: 1px solid #b9c7de; border-radius: 9px; padding: 13px 14px; background: white; color: inherit; }
+button, .file { cursor: pointer; border: 1px solid #c4cfe3; border-radius: 8px; padding: 10px 15px; color: #1b345e; background: #fff; text-decoration: none; }
+button.primary { background: var(--primary); border-color: var(--primary); color: white; font-weight: 650; }
+button:hover:not(:disabled), .file:hover { filter: brightness(.95); }
+button:disabled { cursor: default; opacity: .55; }
+:focus-visible { outline: 3px solid #5279ff; outline-offset: 3px; }
+#feedback { min-height: 48px; padding-top: 10px; }
+.muted { color: var(--muted); font-size: .92rem; }
+.error { color: #a8273c; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 20px; align-items: start; }
+.panel { background: white; border: 1px solid var(--line); border-radius: 14px; padding: 20px; box-shadow: 0 2px 6px #22345a06; }
+.results-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+#results { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 14px; }
+.card { min-width: 0; padding: 0; overflow: hidden; text-align: left; color: inherit; border-color: var(--line); }
+.card:hover:not(:disabled) { border-color: #8b9fdd; filter: none; }
+.cover { position: relative; display: grid; place-items: center; aspect-ratio: 3 / 4; overflow: hidden; background: #e9eef9; color: var(--muted); font-size: .875rem; }
+.cover img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.card h3, .card p { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.card .labels { padding: 9px 10px 11px; }
+.card p { margin-top: 5px; }
+.pagination { margin-top: 18px; display: flex; gap: 11px; justify-content: center; align-items: center; flex-wrap: wrap; }
+aside .panel + .panel { margin-top: 16px; }
+#detail .cover { width: min(122px, 100%); border-radius: 9px; }
+#detail h3 { margin-top: 12px; overflow-wrap: anywhere; }
+#detail p { margin-top: 5px; }
+#detail button { width: 100%; margin-top: 15px; }
+.small-gap { margin-top: 12px; }
+.files { display: grid; gap: 8px; margin-top: 10px; }
+.file { color: #153cb3; padding: 8px 10px; font-size: .875rem; overflow-wrap: anywhere; }
+.empty { min-height: 190px; display: grid; place-items: center; text-align: center; padding: 20px; }
+#job-status { overflow-wrap: anywhere; }
+[hidden] { display: none !important; }
+@media (max-width: 720px) {
+  main { padding-top: 24px; }
+  .layout { display: flex; flex-direction: column; }
+  .layout > * { width: 100%; }
+  aside:has(#detail-content:not([hidden])), aside:has(#job:not([hidden])) { order: -1; }
+  .head, main { width: calc(100% - 26px); }
+  .panel { padding: 14px; }
+}
+</style>
+<style>
+.pick { display:flex; align-items:center; gap:6px; padding:8px 2px; font-size:.9rem; }
+.pick input { flex:none; width:18px; height:18px; padding:0; margin:0; }
+.pick-card { min-width:0; }
+.pick-card .card { width:100%; }
+#batch-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0 16px; }
+#results.history { display:grid; grid-template-columns:1fr; }
+.history-entry { padding:12px 0; border-bottom:1px solid var(--line); overflow-wrap:anywhere; }
+</style>
+</head>
+<body>
+<header><div class="head"><div class="brand"><span class="mark" aria-hidden="true">PDF</span> 哔咔 PDF 下载器</div><div class="account"><span id="account-state" class="local">未登录</span><button id="account-action" type="button">登录</button></div></div></header>
+<main>
+  <h1>查找并下载漫画</h1>
+  <div class="switcher" aria-label="查找方式">
+    <button id="search-mode" type="button" aria-pressed="true">漫画名 / 数字 ID / 链接</button>
+    <button id="category-mode" type="button" aria-pressed="false">按分类浏览</button>
+    <button id="history-mode" type="button" aria-pressed="false">下载历史</button>
+  </div>
+  <form id="search">
+    <input id="query" aria-label="漫画名、数字 ID 或详情链接" placeholder="输入数字 ID、漫画名或详情链接" required maxlength="1000" autocomplete="off">
+    <button class="primary" id="search-button" type="submit">搜索</button>
+  </form>
+  <p id="feedback" class="muted" role="status"></p>
+  <div class="layout">
+    <section class="panel" aria-labelledby="results-title">
+      <button id="back-categories" type="button" hidden>全部分类</button>
+      <div class="results-head"><h2 id="results-title">搜索结果</h2><span id="total" class="muted"></span></div>
+      <div id="batch-tools" hidden>
+        <button id="pick-page" type="button">全选本页</button>
+        <button id="clear-picks" type="button">清空选择</button>
+        <button id="batch-start" class="primary" type="button">批量下载</button>
+      </div>
+      <div id="empty" class="empty muted">搜索漫画名会在这里显示结果。</div>
+      <div id="results"></div>
+      <nav class="pagination" id="pagination" aria-label="搜索结果分页" hidden>
+        <button id="prev" type="button">上一页</button><span id="page-label" class="muted"></span><button id="next" type="button">下一页</button>
+      </nav>
+    </section>
+    <aside>
+      <section id="detail" class="panel" aria-labelledby="detail-title">
+        <h2 id="detail-title">漫画详情</h2>
+        <p id="detail-empty" class="muted small-gap">选择一项结果，或直接输入 ID 或详情链接。</p>
+        <div id="detail-content" class="small-gap" hidden></div>
+      </section>
+      <section id="job" class="panel" aria-labelledby="job-title" hidden>
+        <h2 id="job-title">下载任务</h2>
+        <p id="job-comic" class="small-gap"></p>
+        <p id="job-status" class="small-gap muted" role="status"></p>
+        <div id="job-files" class="files"></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<dialog id="login-dialog" aria-labelledby="login-title">
+  <h2 id="login-title">登录哔咔</h2>
+  <form id="login-form">
+    <label>登录账号<input id="login-account" autocomplete="username" required></label>
+    <label>密码<input id="login-password" type="password" autocomplete="current-password" required></label>
+    <p class="muted error" id="login-feedback" role="status"></p>
+    <div class="dialog-actions">
+      <button id="manual-login" class="primary" type="submit">登录</button>
+      <button id="configured-login" type="button" hidden>使用 Docker 账号</button>
+      <button id="close-login" type="button">取消</button>
+    </div>
+  </form>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const searchState = { query: "", category: "", page: 1, pages: 0 };
+let mode = "search";
+let signedIn = false;
+let sessionVersion = 0;
+let selected;
+let job;
+let downloadButton;
+let loading = false;
+let submitting = false;
+let pendingSaveId = null;
+let pendingBatch = false;
+const picks = new Set();
+let visibleIds = [];
+
+async function api(path, body) {
+  const response = await fetch(path, body === undefined ? {} : {
+    method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && path !== "/api/login") setSession({signedIn: false});
+    throw new Error(payload.error || "请求失败，请重试。");
+  }
+  return payload;
+}
+
+function feedback(message = "", error = false) {
+  $("feedback").textContent = message;
+  $("feedback").classList.toggle("error", error);
+}
+
+function text(tag, value, className) {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  if (className) element.className = className;
+  return element;
+}
+
+function cover(comic) {
+  const box = text("div", "暂无封面", "cover");
+  if (comic.cover) {
+    const img = document.createElement("img");
+    img.src = comic.cover;
+    img.alt = "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", () => img.remove());
+    box.append(img);
+  }
+  return box;
+}
+
+function updateButtons() {
+  $("batch-tools").hidden = !signedIn || mode === "history" || (!visibleIds.length && !picks.size);
+  $("pick-page").disabled = !visibleIds.length;
+  $("clear-picks").disabled = !picks.size || submitting;
+  $("batch-start").disabled = !picks.size || submitting || job?.state === "running";
+  $("batch-start").textContent = "批量下载（" + picks.size + "）";
+  $("search-button").disabled = loading;
+  $("prev").disabled = loading || searchState.page <= 1;
+  $("next").disabled = loading || searchState.page >= searchState.pages;
+  if (downloadButton) downloadButton.disabled = submitting || job?.state === "running";
+}
+
+function fileLinks(container, files) {
+  container.replaceChildren(...files.map(file => {
+    const link = text("a", file.name, "file");
+    link.href = file.url;
+    link.download = file.name;
+    link.title = "下载 " + file.name;
+    return link;
+  }));
+}
+
+function showDetail(comic, files = []) {
+  selected = comic;
+  $("detail-empty").hidden = true;
+  const content = $("detail-content");
+  const author = comic.author ? text("p", comic.author, "muted") : null;
+  const counts = [comic.pages == null ? "页数未知" : comic.pages + " 页", comic.chapters == null ? "" : comic.chapters + " 章"].filter(Boolean);
+  downloadButton = text("button", "下载 PDF", "primary");
+  downloadButton.addEventListener("click", () => {
+    const ready = existing.querySelector("a[download]");
+    if (ready) ready.click();
+    else download();
+  });
+  const existing = text("div", "", "files");
+  fileLinks(existing, files);
+  const number = text("p", (comic.number.length === 29 ? "本地数字 ID " : "Pica 号 ") + comic.number, "muted");
+  content.replaceChildren(cover(comic), text("h3", comic.title), number, ...[author].filter(Boolean), text("p", counts.join(" · "), "muted"), downloadButton, existing);
+  content.hidden = false;
+  updateButtons();
+}
+
+function showResults(data, title = "搜索结果") {
+  visibleIds = data.results.map(item => item.id);
+  searchState.page = data.page;
+  searchState.pages = data.pages;
+  $("results-title").textContent = title;
+  $("total").textContent = data.total > 0 ? "共 " + data.total + " 部" : "";
+  $("empty").hidden = data.results.length > 0;
+  $("empty").textContent = "没有找到匹配的漫画。";
+  $("results").replaceChildren(...data.results.map(comic => {
+    const button = text("button", "", "card");
+    button.setAttribute("aria-label", "查看 " + comic.title);
+    const labels = text("div", "", "labels");
+    labels.append(text("h3", comic.title), text("p", comic.pages == null ? "查看详情" : comic.pages + " 页", "muted"));
+    button.append(cover(comic), labels);
+    button.addEventListener("click", () => search(comic.id, 1));
+    const wrapper = text("div", "", "pick-card");
+    const label = text("label", "", "pick");
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.value = comic.id;
+    box.checked = picks.has(comic.id);
+    box.setAttribute("aria-label", "选择 " + comic.title);
+    box.onchange = () => {
+      if (box.checked) picks.add(comic.id);
+      else picks.delete(comic.id);
+      updateButtons();
+    };
+    label.append(box, "选择");
+    wrapper.append(button, label);
+    return wrapper;
+  }));
+  $("pagination").hidden = data.pages < 2;
+  $("page-label").textContent = "第 " + data.page + " / " + data.pages + " 页";
+}
+
+async function search(query, page) {
+  if (!signedIn) return openLogin();
+  if (loading) return;
+  const version = sessionVersion;
+  loading = true;
+  updateButtons();
+  feedback("正在查询…");
+  try {
+    const data = await api("/api/search", {query, page});
+    if (version !== sessionVersion) return;
+    if (data.comic) {
+      showDetail(data.comic, data.files);
+      if (matchMedia("(max-width: 720px)").matches) $("detail").scrollIntoView({block: "nearest"});
+    } else {
+      searchState.query = query;
+      showResults(data);
+    }
+    feedback();
+  } catch (error) {
+    feedback(error.message, true);
+  } finally {
+    loading = false;
+    updateButtons();
+  }
+}
+
+function resetResults(title, message) {
+  visibleIds = [];
+  $("results").classList.toggle("history", mode === "history");
+  $("results-title").textContent = title;
+  $("results").replaceChildren();
+  $("total").textContent = "";
+  $("empty").hidden = false;
+  $("empty").textContent = message;
+  $("pagination").hidden = true;
+  $("back-categories").hidden = true;
+  searchState.page = 1;
+  searchState.pages = 0;
+  searchState.category = "";
+  updateButtons();
+}
+
+async function loadHistory(page = 1) {
+  if (!signedIn) return openLogin();
+  const version = sessionVersion;
+  loading = true;
+  updateButtons();
+  try {
+    const data = await api("/api/history?page=" + page);
+    if (version !== sessionVersion || mode !== "history") return;
+    resetResults("下载历史", "还没有本地下载记录。");
+    searchState.page = data.page;
+    searchState.pages = data.pages;
+    $("empty").hidden = data.items.length > 0;
+    $("total").textContent = "共 " + data.total + " 本";
+    $("results").replaceChildren(...data.items.map(item => {
+      const row = text("article", "", "history-entry");
+      const date = new Date(item.completed * 1000).toLocaleString("zh-CN");
+      row.append(text("h3", item.title), text("p", [item.id, date].filter(Boolean).join(" · "), "muted"));
+      const links = text("div", "", "files");
+      if (item.files.length) fileLinks(links, item.files);
+      else links.textContent = "本地 PDF 已移走";
+      row.append(links);
+      return row;
+    }));
+    $("pagination").hidden = data.pages < 2;
+    $("page-label").textContent = "第 " + page + " / " + data.pages + " 页";
+  } catch (error) { feedback(error.message, true); }
+  finally { loading = false; updateButtons(); }
+}
+
+async function browseCategory(category = "", page = 1) {
+  if (!signedIn) return openLogin();
+  if (loading) return;
+  const version = sessionVersion;
+  loading = true;
+  updateButtons();
+  feedback("正在读取分类…");
+  try {
+    if (category) {
+      const data = await api("/api/category", {category, page});
+      if (version !== sessionVersion) return;
+      searchState.category = category;
+      showResults(data, category);
+      $("back-categories").hidden = false;
+    } else {
+      const {categories} = await api("/api/categories", {});
+      if (version !== sessionVersion) return;
+      resetResults("漫画分类", "暂无可浏览的分类。");
+      $("empty").hidden = categories.length > 0;
+      $("results").replaceChildren(...categories.map(item => {
+        const button = text("button", "", "card");
+        const label = text("div", "", "labels");
+        label.append(text("h3", item.name));
+        button.append(cover(item), label);
+        button.addEventListener("click", () => browseCategory(item.name));
+        return button;
+      }));
+    }
+    feedback();
+  } catch (error) {
+    feedback(error.message, true);
+  } finally {
+    loading = false;
+    updateButtons();
+  }
+}
+
+function switchMode(nextMode) {
+  if (loading) return;
+  mode = nextMode;
+  $("category-mode").setAttribute("aria-pressed", String(mode === "category"));
+  $("search-mode").setAttribute("aria-pressed", String(mode === "search"));
+  $("history-mode").setAttribute("aria-pressed", String(mode === "history"));
+  $("search").hidden = mode !== "search";
+  feedback();
+  if (mode === "history") {
+    resetResults("下载历史", signedIn ? "正在读取历史…" : "请先登录哔咔。");
+    loadHistory();
+  } else if (mode === "category") {
+    resetResults("漫画分类", signedIn ? "正在读取分类…" : "请先登录哔咔。");
+    browseCategory();
+  } else {
+    resetResults("搜索结果", signedIn ? "搜索漫画名会在这里显示结果。" : "请先登录哔咔。");
+    $("query").focus();
+  }
+}
+
+function setSession(data) {
+  sessionVersion++;
+  signedIn = data.signedIn;
+  $("account-state").textContent = signedIn ? "已登录" : "未登录";
+  $("account-action").textContent = signedIn ? "退出" : "登录";
+  if (data.configured !== undefined) $("configured-login").hidden = !data.configured;
+  if (!signedIn) {
+    selected = undefined;
+    pendingSaveId = null;
+    pendingBatch = false;
+    picks.clear();
+    downloadButton = undefined;
+    $("detail-content").replaceChildren();
+    $("detail-content").hidden = true;
+    $("detail-empty").hidden = false;
+    resetResults(mode === "category" ? "漫画分类" : "搜索结果", "请先登录哔咔。");
+    showJob({state: "idle"});
+  } else if (mode === "search") {
+    resetResults("搜索结果", "搜索漫画名会在这里显示结果。");
+  }
+}
+
+function openLogin() {
+  $("login-feedback").textContent = "";
+  if (!$("login-dialog").open) $("login-dialog").showModal();
+}
+
+async function login(body) {
+  $("manual-login").disabled = true;
+  $("configured-login").disabled = true;
+  $("login-feedback").textContent = "";
+  try {
+    setSession(await api("/api/login", body));
+    $("login-dialog").close();
+    feedback("已登录。");
+    if (mode === "category") browseCategory();
+    if (mode === "history") loadHistory();
+    refreshJob();
+  } catch (error) {
+    $("login-feedback").textContent = error.message;
+  } finally {
+    $("login-password").value = "";
+    $("manual-login").disabled = false;
+    $("configured-login").disabled = false;
+  }
+}
+
+async function accountAction() {
+  if (!signedIn) return openLogin();
+  try {
+    setSession(await api("/api/logout", {}));
+    feedback("已退出登录。");
+  } catch (error) {
+    feedback(error.message, true);
+  }
+}
+
+function showJob(data) {
+  job = data;
+  $("job").hidden = data.state === "idle";
+  if (data.state !== "idle") {
+    $("job-comic").textContent = data.title || "";
+    $("job-status").textContent = data.message + (data.failed?.length ? "。失败的 ID：" + data.failed.join("、") : "");
+    $("job-status").classList.toggle("error", data.state === "failed");
+    fileLinks($("job-files"), data.files);
+    if (data.state === "done" && data.id === selected?.id) {
+      fileLinks($("detail-content").querySelector(".files"), data.files);
+    }
+    if (data.state === "done" && ((pendingSaveId && pendingSaveId === data.id) || (pendingBatch && data.batch)) && data.files.length) {
+      pendingSaveId = null;
+      pendingBatch = false;
+      $("job-files").querySelector("a[download]").click();
+    }
+    if (data.state === "failed") { pendingSaveId = null; pendingBatch = false; }
+  }
+  updateButtons();
+}
+
+async function refreshJob() {
+  const version = sessionVersion;
+  try {
+    const data = await api("/api/job");
+    if (!submitting && version === sessionVersion) showJob(data);
+  } catch {}
+}
+
+async function download() {
+  if (!selected || submitting || job?.state === "running") return;
+  const {id, title} = selected;
+  const version = sessionVersion;
+  submitting = true;
+  pendingSaveId = id;
+  showJob({id, title, state: "running", message: "正在提交下载任务…", files: []});
+  try {
+    const data = await api("/api/download", {id, title});
+    if (version === sessionVersion) showJob(data);
+  } catch (error) {
+    if (version === sessionVersion) showJob({id, title, state: "failed", message: error.message, files: []});
+  } finally {
+    submitting = false;
+    updateButtons();
+  }
+}
+
+$("search").addEventListener("submit", event => {
+  event.preventDefault();
+  search($("query").value.trim(), 1);
+});
+function turnPage(offset) {
+  const page = searchState.page + offset;
+  if (mode === "history") loadHistory(page);
+  else if (mode === "category") browseCategory(searchState.category, page);
+  else search(searchState.query, page);
+}
+$("prev").addEventListener("click", () => turnPage(-1));
+$("next").addEventListener("click", () => turnPage(1));
+$("search-mode").addEventListener("click", () => switchMode("search"));
+$("history-mode").onclick = () => switchMode("history");
+$("pick-page").onclick = () => {
+  visibleIds.forEach(id => picks.add(id));
+  document.querySelectorAll(".pick input").forEach(box => { box.checked = true; });
+  updateButtons();
+};
+$("clear-picks").onclick = () => {
+  picks.clear();
+  document.querySelectorAll(".pick input").forEach(box => { box.checked = false; });
+  updateButtons();
+};
+$("batch-start").onclick = async () => {
+  const ids = Array.from(picks);
+  const version = sessionVersion;
+  submitting = true;
+  pendingBatch = true;
+  updateButtons();
+  try {
+    const data = await api("/api/download", {ids});
+    if (version !== sessionVersion) return;
+    ids.forEach(id => picks.delete(id));
+    document.querySelectorAll(".pick input").forEach(box => { box.checked = picks.has(box.value); });
+    feedback();
+    showJob(data);
+  } catch (error) {
+    pendingBatch = false;
+    feedback(error.message, true);
+  } finally {
+    submitting = false;
+    updateButtons();
+  }
+};
+$("category-mode").addEventListener("click", () => switchMode("category"));
+$("back-categories").addEventListener("click", () => browseCategory());
+$("account-action").addEventListener("click", accountAction);
+$("login-form").addEventListener("submit", event => {
+  event.preventDefault();
+  login({account: $("login-account").value, password: $("login-password").value});
+});
+$("configured-login").addEventListener("click", () => login({configured: true}));
+$("close-login").addEventListener("click", () => $("login-dialog").close());
+$("login-dialog").addEventListener("close", () => { $("login-password").value = ""; });
+api("/api/session").then(data => {
+  setSession(data);
+  if (data.signedIn) refreshJob();
+}).catch(error => feedback(error.message, true));
+setInterval(() => { if (!submitting && job?.state === "running") refreshJob(); }, 1250);
+</script>
+</body>
+</html>

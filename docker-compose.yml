@@ -1,0 +1,28 @@
+name: pica-crawler
+services:
+  pica:
+    image: pica-crawler-local:latest
+    build: .
+    env_file:
+      - path: ./pica.local.env
+        format: raw
+    environment:
+      DOWNLOAD_RANKED_COMICS: "False"
+      CHANGE_FAVOURITE: "False"
+      EXPORT_PDF: "True"
+      PACKAGE_TYPE: "False"
+      DELETE_COMIC: "False"
+      TZ: Asia/Shanghai
+    volumes:
+      - ./config/config_backup.ini:/app/config/config.ini:ro
+      - ./comics:/app/comics
+      - ./comics_pdf:/app/comics_pdf
+      - ./data:/app/data
+      - ./logs:/app/logs
+  web:
+    extends:
+      service: pica
+    command: ["python", "-u", "./src/web.py"]
+    ports:
+      - "127.0.0.1:8765:8765"
+    restart: unless-stopped
